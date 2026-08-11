@@ -11,6 +11,8 @@
     <PackageReadmeFile>README.NuGet.md</PackageReadmeFile>
     <IsPackable>true</IsPackable>
     <PackageProjectUrl>https://github.com/crstPawel/PluginRegistration</PackageProjectUrl>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>PluginRegistration.Attributes.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>
