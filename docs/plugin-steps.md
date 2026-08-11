@@ -60,6 +60,20 @@ Custom name when multiple steps share the same stage:
 
 ## Step images
 
-`[PluginStepImage(name, imageType, attributes)]` — `attributes` is a `string[]` (same style as `filteringAttributes` on `[PluginRegistration]`). Matched to steps by image type and stage (PreImage → pre-stages, PostImage → PostOperation).
+`[PluginStepImage(name, imageType, attributes)]` — `attributes` is a `string[]` (same style as `filteringAttributes` on `[PluginRegistration]`). Matched to steps by image type and stage:
+
+- **PreImage** → PreValidation, PreOperation, and **PostOperation** (Dataverse allows pre-images on post steps)
+- **PostImage** / **Both** → PostOperation only
+
+A single step can declare multiple images (e.g. Pre + Post on PostOperation):
+
+```csharp
+[PluginRegistration(MessageTypeEnum.Update, "account", StageEnum.PostOperation, ExecutionModeEnum.Synchronous, ["name"], 1)]
+[PluginStepImage("PreImage", ImageTypeEnum.PreImage, ["name", "telephone1"])]
+[PluginStepImage("PostImage", ImageTypeEnum.PostImage, ["name", "telephone1"])]
+public class AccountUpdatePlugin : IPlugin { ... }
+```
+
+When one class has several steps, set `Message = "..."` on the image so it attaches to the correct step.
 
 Deploy internals: [deploy.md](deploy.md). Sync behavior: [sync.md](sync.md).
