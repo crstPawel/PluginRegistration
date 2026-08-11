@@ -15,7 +15,7 @@ public static class DataverseConnectionFactory
             return ConnectWithConnectionString(connectionString);
         }
 
-        var url = GetFirstEnv("DATAVERSE_URL", "POWERPLATFORM_ENVIRONMENT_URL");
+        var url = GetEnvironmentUrl();
 
         // 2. Access Token auth — best for Workload Identity Federation (WIF) + AzureCLI@2
         // Obtain token with: az account get-access-token --resource "$DATAVERSE_URL" --query accessToken -o tsv
@@ -25,8 +25,19 @@ public static class DataverseConnectionFactory
             return ConnectWithAccessToken(url, accessToken);
         }
 
-        // 3. Connection-string based auth (ClientSecret or Certificate)
-        // Supports Azure DevOps Service Connections via AZURE_* variables
+        // 3. Ready-made connection string from Power Platform Build Tools
+        //    (PowerPlatformSetConnectionVariables → BuildTools.DataverseConnectionString)
+        var buildToolsConnectionString = GetFirstEnv(
+            "DATAVERSE_CONNECTION_STRING",
+            "BUILDTOOLS_DATAVERSECONNECTIONSTRING",
+            "BuildTools.DataverseConnectionString");
+        if (!string.IsNullOrWhiteSpace(buildToolsConnectionString))
+        {
+            return ConnectWithConnectionString(buildToolsConnectionString);
+        }
+
+        // 4. Connection-string based auth (ClientSecret or Certificate)
+        // Supports Azure RM Service Connections (AZURE_*) and PowerPlatformSPN (BuildTools.*)
         var connStr = BuildConnectionStringFromEnvironment();
         return ConnectWithConnectionString(connStr);
     }
@@ -70,34 +81,35 @@ public static class DataverseConnectionFactory
 
     /// <summary>
     /// Builds a connection string from environment variables.
-    /// Supports both classic secrets and certificates.
-    /// Also supports Azure DevOps Service Connection variables (AZURE_*).
+    /// Supports classic secrets, certificates, Azure RM Service Connections (AZURE_*),
+    /// and Power Platform Build Tools PowerPlatformSPN (BuildTools.*).
     /// </summary>
     public static string BuildConnectionStringFromEnvironment()
     {
-        var url = GetFirstEnv("DATAVERSE_URL", "POWERPLATFORM_ENVIRONMENT_URL");
+        var url = GetEnvironmentUrl();
 
-        var clientId = GetFirstEnv(
-            "DATAVERSE_CLIENT_ID", "POWERPLATFORM_CLIENT_ID", "AZURE_CLIENT_ID");
-
-        var tenantId = GetFirstEnv(
-            "DATAVERSE_TENANT_ID", "POWERPLATFORM_TENANT_ID", "AZURE_TENANT_ID");
+        var clientId = GetClientId();
+        var tenantId = GetTenantId();
 
         if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(tenantId))
         {
             throw new PluginRegistrationException(
-                "Missing required environment variables. Need DATAVERSE_URL (or POWERPLATFORM_ENVIRONMENT_URL) + ClientId + TenantId " +
-                "(from DATAVERSE_*, POWERPLATFORM_*, or AZURE_* variables).");
+                "Missing required environment variables. Need environment URL + ClientId + TenantId " +
+                "(from DATAVERSE_*, POWERPLATFORM_*, AZURE_*, or BuildTools.* / PowerPlatformSPN variables).");
         }
 
         // Certificate-based authentication (preferred over secret when available)
         var certPath = GetFirstEnv(
-            "DATAVERSE_CLIENT_CERTIFICATE_PATH", "POWERPLATFORM_CLIENT_CERTIFICATE_PATH", "AZURE_CLIENT_CERTIFICATE_PATH");
+            "DATAVERSE_CLIENT_CERTIFICATE_PATH",
+            "POWERPLATFORM_CLIENT_CERTIFICATE_PATH",
+            "AZURE_CLIENT_CERTIFICATE_PATH");
 
         if (!string.IsNullOrWhiteSpace(certPath))
         {
             var certPassword = GetFirstEnv(
-                "DATAVERSE_CLIENT_CERTIFICATE_PASSWORD", "POWERPLATFORM_CLIENT_CERTIFICATE_PASSWORD", "AZURE_CLIENT_CERTIFICATE_PASSWORD");
+                "DATAVERSE_CLIENT_CERTIFICATE_PASSWORD",
+                "POWERPLATFORM_CLIENT_CERTIFICATE_PASSWORD",
+                "AZURE_CLIENT_CERTIFICATE_PASSWORD");
 
             if (string.IsNullOrWhiteSpace(certPassword))
             {
@@ -108,21 +120,64 @@ public static class DataverseConnectionFactory
             return $"AuthType=Certificate;Url={url};ClientId={clientId};TenantId={tenantId};CertificateFile={certPath};CertificatePassword={certPassword}";
         }
 
-        // Secret-based (classic or from Azure RM service connection)
-        var clientSecret = GetFirstEnv(
-            "DATAVERSE_CLIENT_SECRET", "POWERPLATFORM_CLIENT_SECRET", "AZURE_CLIENT_SECRET");
+        // Secret-based (classic, Azure RM, or PowerPlatformSPN via BuildTools.*)
+        var clientSecret = GetClientSecret();
 
         if (string.IsNullOrWhiteSpace(clientSecret))
         {
             throw new PluginRegistrationException(
                 "No authentication method found. Provide either:\n" +
-                "  • Client secret (DATAVERSE_CLIENT_SECRET / AZURE_CLIENT_SECRET), or\n" +
+                "  • Client secret (DATAVERSE_CLIENT_SECRET / AZURE_CLIENT_SECRET / BuildTools.ClientSecret), or\n" +
                 "  • Certificate path (AZURE_CLIENT_CERTIFICATE_PATH), or\n" +
-                "  • Access token (DATAVERSE_ACCESS_TOKEN) for Workload Identity Federation.");
+                "  • Access token (DATAVERSE_ACCESS_TOKEN) for Workload Identity Federation, or\n" +
+                "  • BuildTools.DataverseConnectionString from PowerPlatformSetConnectionVariables.");
         }
 
         return $"AuthType=ClientSecret;Url={url};ClientId={clientId};ClientSecret={clientSecret};TenantId={tenantId}";
     }
+
+    /// <summary>
+    /// Environment URL from DATAVERSE_*, POWERPLATFORM_*, or PowerPlatformSPN (BuildTools.EnvironmentUrl).
+    /// </summary>
+    public static string? GetEnvironmentUrl() =>
+        GetFirstEnv(
+            "DATAVERSE_URL",
+            "POWERPLATFORM_ENVIRONMENT_URL",
+            "BUILDTOOLS_ENVIRONMENTURL",
+            "BuildTools.EnvironmentUrl");
+
+    /// <summary>
+    /// Application (client) ID — includes BuildTools.ApplicationId from PowerPlatformSPN.
+    /// </summary>
+    public static string? GetClientId() =>
+        GetFirstEnv(
+            "DATAVERSE_CLIENT_ID",
+            "POWERPLATFORM_CLIENT_ID",
+            "AZURE_CLIENT_ID",
+            "BUILDTOOLS_APPLICATIONID",
+            "BuildTools.ApplicationId");
+
+    /// <summary>
+    /// Tenant ID — includes BuildTools.TenantId from PowerPlatformSPN.
+    /// </summary>
+    public static string? GetTenantId() =>
+        GetFirstEnv(
+            "DATAVERSE_TENANT_ID",
+            "POWERPLATFORM_TENANT_ID",
+            "AZURE_TENANT_ID",
+            "BUILDTOOLS_TENANTID",
+            "BuildTools.TenantId");
+
+    /// <summary>
+    /// Client secret — includes BuildTools.ClientSecret from PowerPlatformSPN.
+    /// </summary>
+    public static string? GetClientSecret() =>
+        GetFirstEnv(
+            "DATAVERSE_CLIENT_SECRET",
+            "POWERPLATFORM_CLIENT_SECRET",
+            "AZURE_CLIENT_SECRET",
+            "BUILDTOOLS_CLIENTSECRET",
+            "BuildTools.ClientSecret");
 
     private static string? GetFirstEnv(params string[] names)
     {
