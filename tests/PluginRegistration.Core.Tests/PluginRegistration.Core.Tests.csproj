@@ -6,6 +6,9 @@
     <AssemblyName>PluginRegistration.Core.Tests</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
+    <!-- Same key as Core so InternalsVisibleTo(PublicKey=...) accepts this friend assembly. -->
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>..\..\src\PluginRegistration.Core\PluginRegistration.Core.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>
