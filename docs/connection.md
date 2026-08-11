@@ -65,4 +65,4 @@ dotnet run --project src/PluginRegistration.Tool -- whoami \
   --connection "AuthType=ClientSecret;Url=https://your-org.crm4.dynamics.com;ClientId=<id>;ClientSecret=<secret>;TenantId=<tenant>"
 ```
 
-Other authentication methods (certificate, access token) are described in [authentication.md](authentication.md).
+Other authentication methods (certificate, access token, **PowerPlatformSPN** / `BuildTools.*`) are described in [authentication.md](authentication.md) and [azure-devops.md](azure-devops.md).

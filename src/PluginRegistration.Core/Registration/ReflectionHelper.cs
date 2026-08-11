@@ -5,21 +5,15 @@ namespace PluginRegistration.Core.Registration;
 
 public static class ReflectionHelper
 {
+    /// <summary>
+    /// Explicitly ignored assemblies that are not Microsoft.*/System.* but must not be
+    /// scanned for plugin types (tooling / dependency DLLs shipped next to the package).
+    /// </summary>
     private static readonly HashSet<string> IgnoredAssemblies = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Microsoft.Crm.Sdk.Proxy.dll",
-        "Microsoft.IdentityModel.dll",
-        "Microsoft.Xrm.Sdk.dll",
-        "Microsoft.Xrm.Sdk.Workflow.dll",
-        "Microsoft.IdentityModel.Clients.ActiveDirectory.dll",
-        "Microsoft.Extensions.FileSystemGlobbing.dll",
-        "Microsoft.Xrm.Sdk.Deployment.dll",
-        "Microsoft.Xrm.Tooling.Connector.dll",
         "Newtonsoft.Json.dll",
         "PluginRegistration.Attributes.dll",
         "PluginRegistration.Core.dll",
-        "System.Net.Http.dll",
-        "Microsoft.Rest.ClientRuntime.dll"
     };
 
     private static readonly string[] RegistrationAttributeNames =
@@ -32,7 +26,26 @@ public static class ReflectionHelper
         "CrmCustomApiRegistrationAttribute"
     ];
 
-    public static bool ShouldIgnoreAssembly(string fileName) => IgnoredAssemblies.Contains(fileName);
+    /// <summary>
+    /// Returns true when <paramref name="fileName"/> should not be scanned for plugin types.
+    /// Skips all assemblies whose file name starts with Microsoft or System (case-insensitive),
+    /// plus a small set of known non-plugin dependencies.
+    /// </summary>
+    public static bool ShouldIgnoreAssembly(string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return false;
+        }
+
+        if (IgnoredAssemblies.Contains(fileName))
+        {
+            return true;
+        }
+
+        return fileName.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase)
+            || fileName.StartsWith("System", StringComparison.OrdinalIgnoreCase);
+    }
 
     public static MetadataLoadContext CreateLoadContext(string assemblyDirectory)
     {

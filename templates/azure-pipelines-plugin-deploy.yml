@@ -1,16 +1,26 @@
 # Azure DevOps pipeline template for Dataverse plugin registration.
 #
 # === CREDENTIALS ===
-# The tool supports 3 ways to authenticate using Azure DevOps Service Connections:
+# The tool supports these Azure DevOps authentication paths:
 #
-# 1. Client Secret     → AZURE_CLIENT_* variables (classic)
-# 2. Certificate       → AZURE_CLIENT_CERTIFICATE_PATH (from service connection)
-# 3. Access Token (WIF) → DATAVERSE_ACCESS_TOKEN  ← RECOMMENDED (Workload Identity Federation)
+# 1. PowerPlatformSPN  → PowerPlatformSetConnectionVariables → BuildTools.*  ← easiest if you already use PP Build Tools
+# 2. Client Secret     → AZURE_CLIENT_* variables (Azure RM service connection)
+# 3. Certificate       → AZURE_CLIENT_CERTIFICATE_PATH (from Azure RM service connection)
+# 4. Access Token (WIF) → DATAVERSE_ACCESS_TOKEN  ← RECOMMENDED for Azure RM (Workload Identity Federation)
 #
-# To use WIF:
+# PowerPlatformSPN example (replace AzureCLI@2 block):
+#   - task: PowerPlatformToolInstaller@2
+#   - task: PowerPlatformSetConnectionVariables@2
+#     inputs:
+#       authenticationType: PowerPlatformSPN
+#       PowerPlatformSPN: 'dataverse-dev-spn'
+#   - script: pluginreg whoami && pluginreg deploy ...
+#
+# To use WIF with AzureCLI@2:
 #   export DATAVERSE_ACCESS_TOKEN=$(az account get-access-token --resource "$DATAVERSE_URL" --query accessToken -o tsv)
 #
-# You always need to provide DATAVERSE_URL (usually from a variable group).
+# With PowerPlatformSPN, DATAVERSE_URL is optional (comes from BuildTools.EnvironmentUrl).
+# With Azure RM, you still need DATAVERSE_URL (usually from a variable group).
 
 trigger:
   branches:

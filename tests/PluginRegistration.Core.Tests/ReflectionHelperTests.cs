@@ -121,6 +121,28 @@ public sealed class ReflectionHelperTests
         Assert.Contains("Sample.Plugins.MultiCustomApiPlugin", pluginTypes);
     }
 
+    [Theory]
+    [InlineData("Microsoft.Xrm.Sdk.dll")]
+    [InlineData("microsoft.crm.sdk.proxy.dll")]
+    [InlineData("System.Net.Http.dll")]
+    [InlineData("SYSTEM.Runtime.dll")]
+    [InlineData("Newtonsoft.Json.dll")]
+    [InlineData("PluginRegistration.Attributes.dll")]
+    [InlineData("PluginRegistration.Core.dll")]
+    public void ShouldIgnoreAssembly_IgnoresMicrosoftSystemAndKnownDependencies(string fileName)
+    {
+        Assert.True(ReflectionHelper.ShouldIgnoreAssembly(fileName));
+    }
+
+    [Theory]
+    [InlineData("Sample.Plugins.dll")]
+    [InlineData("Contoso.Crm.Plugins.dll")]
+    [InlineData("MyCompany.Plugin.dll")]
+    public void ShouldIgnoreAssembly_DoesNotIgnorePluginAssemblies(string fileName)
+    {
+        Assert.False(ReflectionHelper.ShouldIgnoreAssembly(fileName));
+    }
+
     private sealed class TempDirectory : IDisposable
     {
         public TempDirectory()
