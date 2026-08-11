@@ -62,11 +62,15 @@ public static class PluginStepImageReader
 
     private static bool IsImageTypeCompatibleWithStage(ImageTypeEnum imageType, StageEnum stage)
     {
+        // Dataverse allows PreImage on all pipeline stages (including PostOperation).
+        // PostImage / Both require PostOperation (post snapshot is only available then).
         return imageType switch
         {
-            ImageTypeEnum.PreImage => stage is StageEnum.PreValidation or StageEnum.PreOperation,
+            ImageTypeEnum.PreImage => stage is StageEnum.PreValidation
+                or StageEnum.PreOperation
+                or StageEnum.PostOperation,
             ImageTypeEnum.PostImage => stage is StageEnum.PostOperation,
-            ImageTypeEnum.Both => true,
+            ImageTypeEnum.Both => stage is StageEnum.PostOperation,
             _ => false
         };
     }

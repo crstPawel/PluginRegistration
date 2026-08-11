@@ -53,10 +53,14 @@ public sealed class FilteringAttributesParserTests
 
         var images = PluginStepImageReader.GetImages(type, postStep);
 
-        var image = Assert.Single(images);
-        Assert.Equal("PostImage", image.Name);
-        Assert.Contains("name", image.Attributes);
-        Assert.Contains("telephone1", image.Attributes);
+        Assert.Equal(2, images.Count);
+        Assert.Contains(images, image => image.Name == "PreImage" && image.ImageType == ImageTypeEnum.PreImage);
+        Assert.Contains(images, image => image.Name == "PostImage" && image.ImageType == ImageTypeEnum.PostImage);
+        Assert.All(images, image =>
+        {
+            Assert.Contains("name", image.Attributes);
+            Assert.Contains("telephone1", image.Attributes);
+        });
     }
 
     [Fact]
